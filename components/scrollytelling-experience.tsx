@@ -498,7 +498,7 @@ export function ScrollytellingExperience({
 
         {/* Summit Quiz + Expedition Navigation Footer */}
         <div className="relative z-10 bg-surface/95 border-t border-outline-variant">
-          <div className="mx-auto max-w-4xl px-4 py-14 pb-28 md:px-6 lg:pl-60 lg:max-w-[1440px]">
+          <div className="mx-auto max-w-4xl px-4 py-14 pb-36 md:px-6 lg:pl-60 lg:max-w-[1440px]">
             <div className="max-w-4xl">
               <SummitQuiz mountain={mountain} />
 
@@ -584,12 +584,12 @@ export function ScrollytellingExperience({
       </main>
 
       {/* Bottom Floating Material 3 Action Bar: Free Explore 3D Toggle */}
-      <div className="fixed bottom-4 left-1/2 z-30 flex -translate-x-1/2 items-center gap-2 rounded-full border border-outline-variant bg-surface-container/95 p-1.5 shadow-md">
+      <div className="fixed bottom-4 left-1/2 z-30 flex max-w-[calc(100vw-24px)] -translate-x-1/2 items-center gap-2 rounded-full border border-outline-variant bg-surface-container/95 p-1.5 shadow-md">
         <button
           type="button"
           onClick={() => setFreeExplore((prev) => !prev)}
           aria-pressed={freeExplore}
-          className={`m3-interactive inline-flex min-h-[46px] items-center gap-2 rounded-full px-5 text-sm font-semibold ${
+          className={`m3-interactive inline-flex min-h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full px-4 text-xs font-semibold sm:px-5 sm:text-sm ${
             freeExplore
               ? "bg-primary text-on-primary"
               : "bg-primary-container text-on-primary-container"

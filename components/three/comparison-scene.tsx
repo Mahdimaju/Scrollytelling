@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, Line, OrbitControls } from "@react-three/drei";
+import { Line, OrbitControls } from "@react-three/drei";
 import type { OrbitControls as OrbitControlsImpl } from "three-stdlib";
 import * as THREE from "three";
 import { MountainMesh } from "@/components/three/mountain-mesh";
@@ -19,8 +19,121 @@ interface ComparisonSceneProps {
   reducedMotion: boolean;
 }
 
-const SPACING = 4.2;
+const SPACING = 3.85;
 const REFERENCE_METERS = [1000, 2000, 3000, 4000, 5000];
+
+// Pure WebGL CanvasTexture sprite label: avoids Drei Html DOM portal unmount races in React 19 and respects canvas layering.
+function WebGLLabelSprite({
+  title,
+  subtitle,
+  position,
+  highlighted,
+  lightTheme,
+  scaleWidth = 2.4,
+  onClick,
+}: {
+  title: string;
+  subtitle?: string;
+  position: [number, number, number];
+  highlighted?: boolean;
+  lightTheme: boolean;
+  scaleWidth?: number;
+  onClick?: () => void;
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 384;
+    canvas.height = subtitle ? 128 : 80;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const w = canvas.width;
+      const h = canvas.height;
+      const r = 34;
+
+      ctx.beginPath();
+      ctx.moveTo(r, 4);
+      ctx.arcTo(w - 4, 4, w - 4, h - 4, r);
+      ctx.arcTo(w - 4, h - 4, 4, h - 4, r);
+      ctx.arcTo(4, h - 4, 4, 4, r);
+      ctx.arcTo(4, 4, w - 4, 4, r);
+      ctx.closePath();
+
+      const bg = highlighted
+        ? lightTheme
+          ? "#7D5218"
+          : "#E4B06A"
+        : lightTheme
+          ? "rgba(240, 236, 226, 0.96)"
+          : "rgba(21, 26, 24, 0.94)";
+      const fg = highlighted
+        ? lightTheme
+          ? "#FFFFFF"
+          : "#1C1408"
+        : lightTheme
+          ? "#191D1A"
+          : "#F4F5F0";
+      const subFg = highlighted
+        ? lightTheme
+          ? "rgba(255,255,255,0.88)"
+          : "rgba(28,20,8,0.82)"
+        : lightTheme
+          ? "#4A524D"
+          : "#B4BDB7";
+
+      ctx.fillStyle = bg;
+      ctx.fill();
+      ctx.strokeStyle = highlighted
+        ? bg
+        : lightTheme
+          ? "rgba(25, 29, 26, 0.18)"
+          : "rgba(244, 245, 240, 0.18)";
+      ctx.lineWidth = 3;
+      ctx.stroke();
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = fg;
+      ctx.font = subtitle ? "600 34px sans-serif" : "600 32px monospace";
+      ctx.fillText(title, w / 2, subtitle ? h * 0.37 : h * 0.52);
+
+      if (subtitle) {
+        ctx.fillStyle = subFg;
+        ctx.font = "500 28px monospace";
+        ctx.fillText(subtitle, w / 2, h * 0.72);
+      }
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.needsUpdate = true;
+    return tex;
+  }, [highlighted, lightTheme, subtitle, title]);
+
+  useEffect(() => {
+    return () => {
+      texture.dispose();
+    };
+  }, [texture]);
+
+  const aspect = subtitle ? 128 / 384 : 80 / 384;
+
+  return (
+    <sprite
+      position={position}
+      scale={[scaleWidth, scaleWidth * aspect, 1]}
+      onClick={
+        onClick
+          ? (event) => {
+              event.stopPropagation();
+              onClick();
+            }
+          : undefined
+      }
+    >
+      <spriteMaterial map={texture} transparent depthTest={false} />
+    </sprite>
+  );
+}
 
 function ComparisonCameraRig({
   focusX,
@@ -35,17 +148,17 @@ function ComparisonCameraRig({
 }) {
   const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
-  const targetPos = useRef(new THREE.Vector3(0, 6.2, 22));
-  const targetLook = useRef(new THREE.Vector3(0, 2.2, 0));
+  const targetPos = useRef(new THREE.Vector3(0, 6.2, 28));
+  const targetLook = useRef(new THREE.Vector3(0, 2.7, 0));
   const animating = useRef(false);
 
   useEffect(() => {
     if (hasFocus) {
-      targetPos.current.set(focusX, Math.max(3.2, focusHeight * 0.95), 9.2);
-      targetLook.current.set(focusX, focusHeight * 0.48, 0);
+      targetPos.current.set(focusX, Math.max(3.1, focusHeight * 0.92), 9.6);
+      targetLook.current.set(focusX, focusHeight * 0.54, 0);
     } else {
-      targetPos.current.set(0, 6.4, 23);
-      targetLook.current.set(0, 2.1, 0);
+      targetPos.current.set(0, 6.2, 28);
+      targetLook.current.set(0, 2.7, 0);
     }
     animating.current = true;
   }, [focusHeight, focusX, hasFocus]);
@@ -72,7 +185,7 @@ function ComparisonCameraRig({
       enableDamping
       dampingFactor={0.08}
       minDistance={5}
-      maxDistance={36}
+      maxDistance={42}
       maxPolarAngle={Math.PI * 0.49}
       onStart={() => {
         animating.current = false;
@@ -108,7 +221,7 @@ export function ComparisonScene({
     positions.find((p) => p.mountain.slug === focusedSlug) ?? null;
 
   const bgColor = lightTheme ? "#efebe2" : "#0c0f0e";
-  const lineHalfWidth = totalWidth / 2 + 3.2;
+  const lineHalfWidth = totalWidth / 2 + 2.8;
 
   return (
     <WebGLBoundary
@@ -117,11 +230,11 @@ export function ComparisonScene({
     >
       <Canvas
         dpr={[1, 2]}
-        camera={{ position: [0, 6.4, 23], fov: 38, near: 0.1, far: 120 }}
+        camera={{ position: [0, 6.2, 28], fov: 37, near: 0.1, far: 140 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
       >
         <color attach="background" args={[bgColor]} />
-        <fog attach="fog" args={[bgColor, 26, 58]} />
+        <fog attach="fog" args={[bgColor, 32, 68]} />
 
         <ambientLight intensity={lightTheme ? 0.92 : 0.48} />
         <directionalLight
@@ -137,7 +250,7 @@ export function ComparisonScene({
 
         {/* Cartographic scale base plane */}
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.02, 0]}>
-          <planeGeometry args={[lineHalfWidth * 2 + 6, 10]} />
+          <planeGeometry args={[lineHalfWidth * 2 + 8, 12]} />
           <meshStandardMaterial
             color={lightTheme ? "#e3ddd0" : "#121715"}
             roughness={0.95}
@@ -160,21 +273,12 @@ export function ComparisonScene({
                     transparent
                     opacity={meters === 5000 ? 0.55 : 0.3}
                   />
-                  <Html
-                    position={[-lineHalfWidth - 0.5, y, -2.4]}
-                    center
-                    zIndexRange={[5, 0]}
-                  >
-                    <span
-                      className={`pointer-events-none whitespace-nowrap rounded-md px-1.5 py-0.5 font-mono-tabular text-[10px] ${
-                        lightTheme
-                          ? "bg-[#f0ece2]/90 text-[#4a524d]"
-                          : "bg-[#151a18]/90 text-[#b4bdb7]"
-                      }`}
-                    >
-                      {meters.toLocaleString("id-ID")}m
-                    </span>
-                  </Html>
+                  <WebGLLabelSprite
+                    title={`${meters.toLocaleString("id-ID")}m`}
+                    position={[-lineHalfWidth - 0.9, y, -2.4]}
+                    lightTheme={lightTheme}
+                    scaleWidth={1.6}
+                  />
                 </group>
               );
             })
@@ -187,7 +291,7 @@ export function ComparisonScene({
               <MountainMesh
                 profile={mountain.terrainProfile}
                 peakHeight={height}
-                radius={1.85}
+                radius={1.72}
                 detail="low"
                 lightTheme={lightTheme}
                 modelUrl={mountain.modelUrl}
@@ -195,11 +299,10 @@ export function ComparisonScene({
                 onSelect={() => onSelectMountain(mountain.slug)}
               />
 
-              {/* Subtle summit height indicator pin */}
               <Line
                 points={[
                   [0, height, 0],
-                  [0, height + 0.35, 0],
+                  [0, height + 0.36, 0],
                 ]}
                 color={
                   isFocused
@@ -212,32 +315,15 @@ export function ComparisonScene({
               />
 
               {showPeakLabels ? (
-                <Html
-                  position={[0, height + 0.62, 0]}
-                  center
-                  zIndexRange={[10, 0]}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelectMountain(mountain.slug)}
-                    className={`cursor-pointer whitespace-nowrap rounded-2xl border px-2.5 py-1 text-center transition-transform hover:scale-105 ${
-                      isFocused
-                        ? lightTheme
-                          ? "border-[#7d5218] bg-[#7d5218] text-white"
-                          : "border-[#e4b06a] bg-[#e4b06a] text-[#1c1408]"
-                        : lightTheme
-                          ? "border-[#191d1a]/15 bg-[#f0ece2]/95 text-[#191d1a]"
-                          : "border-[#f4f5f0]/15 bg-[#151a18]/95 text-[#f4f5f0]"
-                    }`}
-                  >
-                    <span className="block text-[11px] font-semibold leading-tight">
-                      {mountain.name.replace("Gunung ", "")}
-                    </span>
-                    <span className="block font-mono-tabular text-[10px] opacity-85">
-                      {mountain.elevationMeters.toLocaleString("id-ID")}m
-                    </span>
-                  </button>
-                </Html>
+                <WebGLLabelSprite
+                  title={mountain.name.replace("Gunung ", "")}
+                  subtitle={`${mountain.elevationMeters.toLocaleString("id-ID")}m`}
+                  position={[0, height + 0.78, 0]}
+                  highlighted={isFocused}
+                  lightTheme={lightTheme}
+                  scaleWidth={2.35}
+                  onClick={() => onSelectMountain(mountain.slug)}
+                />
               ) : null}
             </group>
           );
@@ -245,7 +331,7 @@ export function ComparisonScene({
 
         <ComparisonCameraRig
           focusX={focusedEntry?.x ?? 0}
-          focusHeight={focusedEntry?.height ?? 2.4}
+          focusHeight={focusedEntry?.height ?? 2.7}
           hasFocus={Boolean(focusedEntry)}
           reducedMotion={reducedMotion}
         />

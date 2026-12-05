@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
+import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
 import { fbm2D } from "@/components/three/terrain-math";
 import { WebGLBoundary } from "@/components/three/webgl-boundary";
@@ -126,14 +126,12 @@ function SummitBeacon({
   onSelect,
   motionPaused,
   reducedMotion,
-  lightTheme,
 }: {
   mountain: Mountain;
   selected: boolean;
   onSelect: () => void;
   motionPaused: boolean;
   reducedMotion: boolean;
-  lightTheme: boolean;
 }) {
   const ringRef = useRef<THREE.Mesh>(null);
   const pinHeight = 0.55 + (mountain.elevationMeters / 4884) * 1.35;
@@ -208,30 +206,6 @@ function SummitBeacon({
           side={THREE.DoubleSide}
         />
       </mesh>
-
-      {selected ? (
-        <Html
-          position={[0, pinHeight + 0.55, 0]}
-          center
-          distanceFactor={12}
-          zIndexRange={[10, 0]}
-        >
-          <div
-            className={`pointer-events-none whitespace-nowrap rounded-2xl border px-3 py-1.5 text-center shadow-md ${
-              lightTheme
-                ? "border-[#191d1a]/15 bg-[#f0ece2]/95 text-[#191d1a]"
-                : "border-[#f4f5f0]/15 bg-[#151a18]/95 text-[#f4f5f0]"
-            }`}
-          >
-            <p className="font-display text-base leading-tight">
-              {mountain.name}
-            </p>
-            <p className="font-mono-tabular text-[11px] opacity-80">
-              {mountain.elevationMeters.toLocaleString("id-ID")} mdpl
-            </p>
-          </div>
-        </Html>
-      ) : null}
     </group>
   );
 }
@@ -336,7 +310,6 @@ export function NusantaraScene({
             onSelect={() => onSelectMountain(mountain.slug)}
             motionPaused={motionPaused}
             reducedMotion={reducedMotion}
-            lightTheme={lightTheme}
           />
         ))}
 
