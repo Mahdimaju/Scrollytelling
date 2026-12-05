@@ -44,6 +44,43 @@ interface AdminDashboardProps {
   initialMountains: Mountain[];
 }
 
+function buildMountainForm(m: Mountain | null) {
+  return {
+    name: m?.name ?? "",
+    localTitle: m?.localTitle ?? "",
+    slug: m?.slug ?? "",
+    island: m?.island ?? "",
+    province: m?.province ?? "",
+    elevationMeters: m?.elevationMeters ?? 3000,
+    mountainType: (m?.mountainType ?? "Vulkanik") as MountainType,
+    themeSeed: (m?.themeSeed ?? "sunrise") as MountainThemeSeed,
+    summary: m?.summary ?? "",
+    preloaderFact: m?.preloaderFact ?? "",
+    modelUrl: m?.modelUrl ?? "",
+    isPublished: m?.isPublished ?? true,
+  };
+}
+
+function buildZoneForm(z: AltitudeZone | null) {
+  return {
+    title: z?.title ?? "",
+    elevationRange: z?.elevationRange ?? "",
+    minMeters: z?.minMeters ?? 1000,
+    maxMeters: z?.maxMeters ?? 2000,
+    narrative: z?.narrative ?? "",
+    geologyNote: z?.geologyNote ?? "",
+    cultureNote: z?.cultureNote ?? "",
+    camPosX: z?.camPosX ?? 6,
+    camPosY: z?.camPosY ?? 3,
+    camPosZ: z?.camPosZ ?? 6,
+    camTargetX: z?.camTargetX ?? 0,
+    camTargetY: z?.camTargetY ?? 1.5,
+    camTargetZ: z?.camTargetZ ?? 0,
+    fogColor: z?.fogColor ?? "#1a2824",
+    fogDensity: z?.fogDensity ?? 0.024,
+  };
+}
+
 export function AdminDashboard({
   initialAuthenticated,
   initialEmail,
@@ -76,23 +113,14 @@ export function AdminDashboard({
     [mountains, selectedMountainId]
   );
 
-  const [mForm, setMForm] = useState({
-    name: "",
-    localTitle: "",
-    slug: "",
-    island: "",
-    province: "",
-    elevationMeters: 3000,
-    mountainType: "Vulkanik" as MountainType,
-    themeSeed: "sunrise" as MountainThemeSeed,
-    summary: "",
-    preloaderFact: "",
-    modelUrl: "",
-    isPublished: true,
-  });
+  const [mForm, setMForm] = useState(() =>
+    buildMountainForm(initialMountains[0] ?? null)
+  );
 
   // Selected zone editable state
-  const [selectedZoneId, setSelectedZoneId] = useState<string>("");
+  const [selectedZoneId, setSelectedZoneId] = useState<string>(
+    initialMountains[0]?.zones[0]?.id ?? ""
+  );
   const selectedZone = useMemo(
     () =>
       selectedMountain?.zones.find((z) => z.id === selectedZoneId) ??
@@ -101,23 +129,22 @@ export function AdminDashboard({
     [selectedMountain, selectedZoneId]
   );
 
-  const [zForm, setZForm] = useState({
-    title: "",
-    elevationRange: "",
-    minMeters: 1000,
-    maxMeters: 2000,
-    narrative: "",
-    geologyNote: "",
-    cultureNote: "",
-    camPosX: 6,
-    camPosY: 3,
-    camPosZ: 6,
-    camTargetX: 0,
-    camTargetY: 1.5,
-    camTargetZ: 0,
-    fogColor: "#1a2824",
-    fogDensity: 0.024,
-  });
+  const [zForm, setZForm] = useState(() =>
+    buildZoneForm(initialMountains[0]?.zones[0] ?? null)
+  );
+
+  const selectMountain = (m: Mountain | null) => {
+    setSelectedMountainId(m?.id ?? "");
+    setMForm(buildMountainForm(m));
+    const firstZone = m?.zones[0] ?? null;
+    setSelectedZoneId(firstZone?.id ?? "");
+    setZForm(buildZoneForm(firstZone));
+  };
+
+  const selectZone = (z: AltitudeZone | null) => {
+    setSelectedZoneId(z?.id ?? "");
+    setZForm(buildZoneForm(z));
+  };
 
   // New quiz form state
   const [newQuiz, setNewQuiz] = useState({
@@ -129,46 +156,6 @@ export function AdminDashboard({
     correctIndex: 0,
     explanation: "",
   });
-
-  useEffect(() => {
-    if (!selectedMountain) return;
-    setMForm({
-      name: selectedMountain.name,
-      localTitle: selectedMountain.localTitle,
-      slug: selectedMountain.slug,
-      island: selectedMountain.island,
-      province: selectedMountain.province,
-      elevationMeters: selectedMountain.elevationMeters,
-      mountainType: selectedMountain.mountainType,
-      themeSeed: selectedMountain.themeSeed,
-      summary: selectedMountain.summary,
-      preloaderFact: selectedMountain.preloaderFact,
-      modelUrl: selectedMountain.modelUrl,
-      isPublished: selectedMountain.isPublished,
-    });
-    setSelectedZoneId(selectedMountain.zones[0]?.id ?? "");
-  }, [selectedMountain]);
-
-  useEffect(() => {
-    if (!selectedZone) return;
-    setZForm({
-      title: selectedZone.title,
-      elevationRange: selectedZone.elevationRange,
-      minMeters: selectedZone.minMeters,
-      maxMeters: selectedZone.maxMeters,
-      narrative: selectedZone.narrative,
-      geologyNote: selectedZone.geologyNote,
-      cultureNote: selectedZone.cultureNote,
-      camPosX: selectedZone.camPosX,
-      camPosY: selectedZone.camPosY,
-      camPosZ: selectedZone.camPosZ,
-      camTargetX: selectedZone.camTargetX,
-      camTargetY: selectedZone.camTargetY,
-      camTargetZ: selectedZone.camTargetZ,
-      fogColor: selectedZone.fogColor,
-      fogDensity: selectedZone.fogDensity,
-    });
-  }, [selectedZone]);
 
   useEffect(() => {
     if (!mobileRailOpen) return;
@@ -214,7 +201,7 @@ export function AdminDashboard({
       setAuthenticated(true);
       setAdminEmail(data.email ?? loginEmail);
       const list = await reloadMountains();
-      if (list[0]) setSelectedMountainId(list[0].id);
+      if (list[0]) selectMountain(list[0]);
     } catch {
       setLoginError("Koneksi ke server autentikasi gagal. Coba lagi.");
     } finally {
@@ -313,8 +300,10 @@ export function AdminDashboard({
       if (!res.ok || !data.mountain) {
         throw new Error(data.error ?? "Gagal membuat gunung baru.");
       }
-      await reloadMountains();
-      setSelectedMountainId(data.mountain.id);
+      const list = await reloadMountains();
+      const created =
+        list.find((m) => m.id === data.mountain!.id) ?? data.mountain;
+      selectMountain(created);
       setActiveTab("mountain");
       setMobileRailOpen(false);
       setStatusMessage({
@@ -381,7 +370,7 @@ export function AdminDashboard({
         throw new Error(data.error ?? "Gagal menambah zona.");
       }
       await reloadMountains();
-      setSelectedZoneId(data.zone.id);
+      selectZone(data.zone);
       setStatusMessage({
         kind: "ok",
         text: `Zona "${data.zone.title}" berhasil ditambahkan.`,
@@ -404,7 +393,9 @@ export function AdminDashboard({
         method: "DELETE",
       });
       if (!res.ok) throw new Error("Gagal menghapus zona.");
-      await reloadMountains();
+      const list = await reloadMountains();
+      const updatedM = list.find((m) => m.id === selectedMountain?.id) ?? null;
+      selectZone(updatedM?.zones[0] ?? null);
       setStatusMessage({ kind: "ok", text: "Zona elevasi telah dihapus." });
     } catch (err) {
       setStatusMessage({
@@ -500,7 +491,7 @@ export function AdminDashboard({
       if (!res.ok) throw new Error("Gagal memulihkan data bawaan.");
       const data = (await res.json()) as { mountains: Mountain[] };
       setMountains(data.mountains);
-      if (data.mountains[0]) setSelectedMountainId(data.mountains[0].id);
+      if (data.mountains[0]) selectMountain(data.mountains[0]);
       setStatusMessage({
         kind: "ok",
         text: "Seluruh data 7 Summits berhasil dipulihkan ke data bawaan.",
@@ -674,7 +665,7 @@ export function AdminDashboard({
                 key={m.id}
                 type="button"
                 onClick={() => {
-                  setSelectedMountainId(m.id);
+                  selectMountain(m);
                   setMobileRailOpen(false);
                 }}
                 aria-current={active ? "true" : undefined}
@@ -1123,7 +1114,7 @@ export function AdminDashboard({
                         <button
                           key={z.id}
                           type="button"
-                          onClick={() => setSelectedZoneId(z.id)}
+                          onClick={() => selectZone(z)}
                           aria-pressed={selectedZone?.id === z.id}
                           className={`m3-interactive min-h-[44px] rounded-full border px-4 text-xs font-semibold ${
                             selectedZone?.id === z.id

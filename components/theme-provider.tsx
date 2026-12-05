@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useState,
+  useSyncExternalStore,
   type ReactNode,
 } from "react";
 import { ambienceEngine } from "@/lib/audio";
@@ -24,35 +25,57 @@ interface AppUiContextValue {
 
 const AppUiContext = createContext<AppUiContextValue | null>(null);
 
+function subscribeReducedMotion(callback: () => void): () => void {
+  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
+  media.addEventListener("change", callback);
+  return () => media.removeEventListener("change", callback);
+}
+
+function getReducedMotionSnapshot(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(callback: () => void): () => void {
+  themeListeners.add(callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    themeListeners.delete(callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getThemeSnapshot(): ThemeMode {
+  return window.localStorage.getItem("atap-theme") === "light"
+    ? "light"
+    : "dark";
+}
+
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setTheme] = useState<ThemeMode>("dark");
+  const theme = useSyncExternalStore<ThemeMode>(
+    subscribeTheme,
+    getThemeSnapshot,
+    () => "dark"
+  );
+  const reducedMotion = useSyncExternalStore<boolean>(
+    subscribeReducedMotion,
+    getReducedMotionSnapshot,
+    () => false
+  );
   const [audioEnabled, setAudioEnabled] = useState(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
   const [motionPaused, setMotionPaused] = useState(false);
 
   useEffect(() => {
-    const saved = window.localStorage.getItem("atap-theme");
-    const initial: ThemeMode = saved === "light" ? "light" : "dark";
-    setTheme(initial);
-    document.documentElement.setAttribute("data-theme", initial);
-
-    const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReducedMotion(media.matches);
-    const onChange = (event: MediaQueryListEvent) => {
-      setReducedMotion(event.matches);
-    };
-    media.addEventListener("change", onChange);
-    return () => media.removeEventListener("change", onChange);
-  }, []);
+    document.documentElement.setAttribute("data-theme", theme);
+  }, [theme]);
 
   const toggleTheme = useCallback(() => {
-    setTheme((prev) => {
-      const next: ThemeMode = prev === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      window.localStorage.setItem("atap-theme", next);
-      return next;
-    });
-  }, []);
+    const next: ThemeMode = theme === "dark" ? "light" : "dark";
+    window.localStorage.setItem("atap-theme", next);
+    document.documentElement.setAttribute("data-theme", next);
+    themeListeners.forEach((listener) => listener());
+  }, [theme]);
 
   const toggleAudio = useCallback(() => {
     const nowActive = ambienceEngine.toggle();

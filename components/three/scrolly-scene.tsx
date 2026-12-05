@@ -136,9 +136,11 @@ function ScrollyStage({
   reducedMotion,
   onSceneReady,
 }: ScrollySceneProps) {
-  const { camera, scene } = useThree();
+  const { camera } = useThree();
   const controlsRef = useRef<OrbitControlsImpl | null>(null);
   const sunRef = useRef<THREE.DirectionalLight>(null);
+  const bgColorRef = useRef<THREE.Color>(null);
+  const fogRef = useRef<THREE.FogExp2>(null);
   const currentLook = useRef(new THREE.Vector3(0, 1.8, 0));
   const readySignaled = useRef(false);
 
@@ -174,16 +176,14 @@ function ScrollyStage({
       ? interpolated.fogColor.clone().lerp(new THREE.Color("#ebe6da"), 0.68)
       : interpolated.fogColor;
 
-    if (scene.background instanceof THREE.Color) {
-      scene.background.lerp(bgTarget, Math.min(1, delta * 4));
-    } else {
-      scene.background = bgTarget;
+    if (bgColorRef.current) {
+      bgColorRef.current.lerp(bgTarget, Math.min(1, delta * 4));
     }
 
-    if (scene.fog instanceof THREE.FogExp2) {
-      scene.fog.color.lerp(fogTarget, Math.min(1, delta * 4));
-      scene.fog.density = THREE.MathUtils.lerp(
-        scene.fog.density,
+    if (fogRef.current) {
+      fogRef.current.color.lerp(fogTarget, Math.min(1, delta * 4));
+      fogRef.current.density = THREE.MathUtils.lerp(
+        fogRef.current.density,
         interpolated.fogDensity,
         Math.min(1, delta * 4)
       );
@@ -215,8 +215,8 @@ function ScrollyStage({
 
   return (
     <>
-      <color attach="background" args={[initialBg]} />
-      <fogExp2 attach="fog" args={[initialBg, 0.025]} />
+      <color ref={bgColorRef} attach="background" args={[initialBg]} />
+      <fogExp2 ref={fogRef} attach="fog" args={[initialBg, 0.025]} />
 
       <ambientLight intensity={lightTheme ? 0.85 : 0.42} />
       <directionalLight
