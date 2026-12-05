@@ -34,9 +34,7 @@ interface LandingExperienceProps {
 
 export function LandingExperience({ mountains }: LandingExperienceProps) {
   const { theme, motionPaused, reducedMotion } = useAppUi();
-  const [selectedSlug, setSelectedSlug] = useState<string | null>(
-    mountains[0]?.slug ?? null
-  );
+  const [selectedSlug, setSelectedSlug] = useState<string | null>(null);
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null);
 
   const focusedSlug = hoveredSlug ?? selectedSlug;

@@ -80,9 +80,37 @@ export function ScrollytellingExperience({
     };
   }, []);
 
-  // Lenis + GSAP ScrollTrigger camera & altimeter choreography.
+  // Lenis + GSAP ScrollTrigger + native scroll fallback camera & altimeter choreography.
   useEffect(() => {
-    if (!scrollTrackRef.current) return;
+    const trackEl = scrollTrackRef.current;
+    if (!trackEl) return;
+
+    const applyProgress = (rawProgress: number) => {
+      const p = Math.max(0, Math.min(1, rawProgress));
+      scrollProgressRef.current = p;
+      setProgressPct(Math.round(p * 100));
+
+      const nextAlt = Math.round(
+        minElevation + p * (maxElevation - minElevation)
+      );
+      setLiveElevation(nextAlt);
+      ambienceEngine.setAltitudeRatio(p);
+
+      if (mountain.zones.length > 0) {
+        const zIdx = Math.min(
+          mountain.zones.length - 1,
+          Math.floor(p * mountain.zones.length)
+        );
+        setActiveZoneIdx(zIdx);
+      }
+    };
+
+    const syncFromWindowScroll = () => {
+      const rect = trackEl.getBoundingClientRect();
+      const totalScrollable = Math.max(1, rect.height - window.innerHeight);
+      const traveled = -rect.top;
+      applyProgress(traveled / totalScrollable);
+    };
 
     let rafId = 0;
     let lenis: Lenis | null = null;
@@ -93,7 +121,10 @@ export function ScrollytellingExperience({
         smoothWheel: true,
       });
       lenisRef.current = lenis;
-      lenis.on("scroll", ScrollTrigger.update);
+      lenis.on("scroll", () => {
+        ScrollTrigger.update();
+        syncFromWindowScroll();
+      });
 
       const raf = (time: number) => {
         lenis?.raf(time);
@@ -103,32 +134,18 @@ export function ScrollytellingExperience({
     }
 
     const trigger = ScrollTrigger.create({
-      trigger: scrollTrackRef.current,
+      trigger: trackEl,
       start: "top top",
       end: "bottom bottom",
       scrub: true,
-      onUpdate: (self) => {
-        const p = Math.max(0, Math.min(1, self.progress));
-        scrollProgressRef.current = p;
-        setProgressPct(Math.round(p * 100));
-
-        const nextAlt = Math.round(
-          minElevation + p * (maxElevation - minElevation)
-        );
-        setLiveElevation(nextAlt);
-        ambienceEngine.setAltitudeRatio(p);
-
-        if (mountain.zones.length > 0) {
-          const zIdx = Math.min(
-            mountain.zones.length - 1,
-            Math.floor(p * mountain.zones.length)
-          );
-          setActiveZoneIdx(zIdx);
-        }
-      },
+      onUpdate: (self) => applyProgress(self.progress),
     });
 
+    window.addEventListener("scroll", syncFromWindowScroll, { passive: true });
+    syncFromWindowScroll();
+
     return () => {
+      window.removeEventListener("scroll", syncFromWindowScroll);
       trigger.kill();
       if (rafId) window.cancelAnimationFrame(rafId);
       lenis?.destroy();

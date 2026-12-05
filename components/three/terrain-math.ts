@@ -112,23 +112,24 @@ export function sampleMountainProfile(
     }
 
     case "rinjani": {
-      // Samalas caldera bowl + turquoise Segara Anak lake + Barujari inner cone + tall eastern summit rim.
-      const calderaDist = Math.sqrt((nx + 0.12) ** 2 + (nz + 0.04) ** 2);
-      const baseDome = Math.exp(-r * r * 2.1);
-      const summitPeak = Math.exp(
-        -((nx - 0.25) ** 2 * 9.5 + (nz - 0.05) ** 2 * 10.5)
-      );
-      const rim = Math.exp(-Math.pow((calderaDist - 0.3) * 7.5, 2)) * 0.52;
+      // Samalas caldera bowl + turquoise Segara Anak lake + Barujari inner cone + sharp eastern summit rim.
+      const calderaDist = Math.sqrt((nx + 0.14) ** 2 + (nz + 0.04) ** 2);
+      const baseDome = Math.exp(-r * r * 2.2) * 0.42;
+      const summitPeak =
+        Math.exp(-((nx - 0.24) ** 2 * 11 + (nz - 0.04) ** 2 * 13)) * 0.68;
+      const rim = Math.exp(-Math.pow((calderaDist - 0.3) * 8.0, 2)) * 0.36;
       const barujari = Math.exp(
-        -((nx + 0.06) ** 2 * 45 + (nz + 0.02) ** 2 * 45)
+        -((nx + 0.08) ** 2 * 48 + (nz + 0.02) ** 2 * 48)
       );
-      h = (baseDome * 0.48 + rim + summitPeak * 0.68 + detail * 0.55) * radialFade;
+      h =
+        (baseDome + rim + summitPeak + ridge * 0.14 + detail * 0.55) *
+        radialFade;
 
-      if (calderaDist < 0.26) {
-        const carve = (1 - calderaDist / 0.26) * 0.38;
-        h = Math.max(0.22, h - carve) + barujari * 0.26;
-        if (calderaDist < 0.21 && barujari < 0.36 && h < 0.34) {
-          h = 0.26;
+      if (calderaDist < 0.25) {
+        const carve = (1 - calderaDist / 0.25) * 0.34;
+        h = Math.max(0.2, h - carve) + barujari * 0.24;
+        if (calderaDist < 0.2 && barujari < 0.36 && h < 0.31) {
+          h = 0.23;
           isWater = true;
         }
         if (barujari >= 0.42) {
@@ -204,8 +205,12 @@ export function sampleMountainProfile(
     }
   }
 
+  // Smooth peak compression prevents flat-topped plateaus while preserving sharp summits.
+  const positive = Math.max(0, h);
+  const compressed = positive / (1 + Math.max(0, positive - 0.72) * 0.55);
+
   return {
-    height: Math.max(0, Math.min(1.05, h)),
+    height: Math.min(1.08, compressed),
     isWater,
     isCrater,
   };

@@ -68,9 +68,9 @@ export function TopAppBar({
           <div className="flex min-w-0 items-center gap-3">
             <Link
               href="/"
-              className="group flex items-baseline gap-2.5 rounded-xl px-1.5 py-1 text-on-surface"
+              className="group flex items-baseline gap-2.5 rounded-xl px-1 py-1 text-on-surface"
             >
-              <span className="font-display text-2xl leading-none tracking-tight sm:text-[1.7rem]">
+              <span className="whitespace-nowrap font-display text-[1.4rem] leading-none tracking-tight sm:text-[1.7rem]">
                 Atap Nusantara
               </span>
               {subtitle ? (
@@ -109,7 +109,7 @@ export function TopAppBar({
             })}
           </nav>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             {showMotionToggle ? (
               <button
                 type="button"
@@ -123,7 +123,7 @@ export function TopAppBar({
                 title={
                   motionPaused ? "Lanjutkan gerak 3D" : "Jeda gerak 3D"
                 }
-                className="m3-interactive inline-flex h-11 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-high px-3.5 text-xs font-medium text-on-surface"
+                className="m3-interactive hidden h-11 items-center gap-1.5 rounded-full border border-outline-variant bg-surface-high px-3.5 text-xs font-medium text-on-surface sm:inline-flex"
               >
                 {motionPaused ? <IconPlay size={16} /> : <IconPause size={16} />}
                 <span className="hidden xl:inline">
@@ -139,7 +139,7 @@ export function TopAppBar({
               aria-label={
                 audioEnabled ? "Matikan audio alam" : "Nyalakan audio alam"
               }
-              className={`m3-interactive inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium ${
+              className={`m3-interactive inline-flex h-11 min-w-[44px] items-center justify-center gap-1.5 rounded-full border px-2.5 text-xs font-medium sm:px-3.5 ${
                 audioEnabled
                   ? "border-primary bg-primary-container text-on-primary-container"
                   : "border-outline-variant bg-surface-high text-on-surface"
@@ -239,9 +239,22 @@ export function TopAppBar({
               })}
             </nav>
 
-            <div className="mt-auto pt-4 border-t border-outline-variant text-xs text-on-surface-variant">
+            <div className="mt-auto space-y-3 pt-4 border-t border-outline-variant text-xs text-on-surface-variant">
+              {showMotionToggle ? (
+                <button
+                  type="button"
+                  onClick={toggleMotionPaused}
+                  aria-pressed={motionPaused}
+                  className="m3-interactive flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full border border-outline-variant bg-surface-high text-xs font-medium text-on-surface"
+                >
+                  {motionPaused ? <IconPlay size={16} /> : <IconPause size={16} />}
+                  <span>
+                    {motionPaused ? "Lanjutkan Gerak 3D" : "Jeda Gerak 3D"}
+                  </span>
+                </button>
+              ) : null}
               <p>7 Puncak Tertinggi Indonesia</p>
-              <p className="mt-1 font-mono-tabular">
+              <p className="font-mono-tabular">
                 4.884 mdpl hingga 2.278 mdpl
               </p>
             </div>

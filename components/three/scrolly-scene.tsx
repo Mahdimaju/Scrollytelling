@@ -103,11 +103,37 @@ function AtmosphericParticles({
     return g;
   }, [peakHeight]);
 
+  const spriteTexture = useMemo(() => {
+    const size = 64;
+    const canvas = document.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (ctx) {
+      const grad = ctx.createRadialGradient(
+        size / 2,
+        size / 2,
+        2,
+        size / 2,
+        size / 2,
+        size / 2
+      );
+      grad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      grad.addColorStop(0.45, "rgba(255, 255, 255, 0.35)");
+      grad.addColorStop(1, "rgba(255, 255, 255, 0)");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, size, size);
+    }
+    const tex = new THREE.CanvasTexture(canvas);
+    return tex;
+  }, []);
+
   useEffect(() => {
     return () => {
       geometry.dispose();
+      spriteTexture.dispose();
     };
-  }, [geometry]);
+  }, [geometry, spriteTexture]);
 
   useFrame((_, delta) => {
     if (!pointsRef.current || motionPaused || reducedMotion) return;
@@ -117,10 +143,12 @@ function AtmosphericParticles({
   return (
     <points ref={pointsRef} geometry={geometry}>
       <pointsMaterial
+        map={spriteTexture}
         color={isAlpine ? "#e3f2fa" : "#e8e4d8"}
-        size={isAlpine ? 0.08 : 0.12}
+        size={isAlpine ? 0.14 : 0.22}
         transparent
-        opacity={0.45}
+        alphaTest={0.02}
+        opacity={0.42}
         depthWrite={false}
       />
     </points>

@@ -154,7 +154,6 @@ html[data-theme="light"] [data-seed="alpine"] {
   html {
     background-color: var(--md-surface);
     color: var(--md-on-surface);
-    scroll-behavior: smooth;
     overflow-x: clip;
   }
 
